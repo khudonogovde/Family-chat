@@ -1,0 +1,6 @@
+{
+  "name": "Семейный чат",
+  "description": "Семейный чат в стиле Telegram с личными сообщениями, аудио- и видеозвонками, ИИ-ассистентом, списками покупок и дел, Web Push и админ-панелью.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

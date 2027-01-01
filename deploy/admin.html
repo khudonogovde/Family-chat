@@ -1,0 +1,971 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Админ-панель · Семейный чат</title>
+  <meta name="description" content="Административная панель управления участниками, общим чатом и данными семейного чата." />
+  <meta name="theme-color" content="#2481cc" />
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f4f6f9;
+      --surface-hover: #edf2f7;
+      --text: #17212b;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --accent: #2481cc;
+      --accent-hover: #1c6fb3;
+      --accent-soft: rgba(36, 129, 204, 0.12);
+      --danger: #d63c46;
+      --danger-soft: rgba(214, 60, 70, 0.12);
+      --success: #2ea043;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.16);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0e1621;
+      --surface: #17212b;
+      --surface-2: #202b36;
+      --surface-hover: #232e3c;
+      --text: #f0f3f7;
+      --muted: #8a9aa9;
+      --border: rgba(255, 255, 255, 0.08);
+      --accent: #5288c1;
+      --accent-hover: #6499d1;
+      --accent-soft: rgba(82, 136, 193, 0.18);
+      --danger: #e55b65;
+      --danger-soft: rgba(229, 91, 101, 0.18);
+      --success: #46c25b;
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+      --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.48);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+    }
+
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: transparent; padding: 0; }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .hidden { display: none !important; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .login-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .login-title {
+      margin: 0 0 4px;
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .login-sub {
+      margin: 0 0 20px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .input {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .input:focus { border-color: var(--accent); background: var(--surface); outline: none; }
+
+    .btn-primary {
+      width: 100%;
+      min-height: 46px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-secondary {
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .btn-secondary:hover { background: var(--surface-hover); }
+
+    .btn-danger {
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: 10px;
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .error-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 13px;
+    }
+
+    /* === PANEL LAYOUT === */
+    .panel-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      height: 56px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px 0 16px;
+    }
+
+    .topbar-title {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .icon-btn:hover { background: var(--surface-hover); }
+
+    .container {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px;
+      flex: 1;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      min-height: 42px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+
+    .stat-value {
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .list-row {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .list-row:last-child { border-bottom: none; }
+
+    .member-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: #fff;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .online-dot {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--success);
+      border: 2px solid var(--surface);
+    }
+
+    .row-title {
+      font-weight: 600;
+      font-size: 15px;
+    }
+
+    .row-meta {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .msg-item {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .msg-item:last-child { border-bottom: none; }
+
+    .msg-body { flex: 1; min-width: 0; word-break: break-word; }
+    .msg-meta { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .msg-text { font-size: 14px; white-space: pre-wrap; }
+    .msg-thumb { max-width: 180px; max-height: 140px; border-radius: 8px; margin-top: 6px; display: block; }
+
+    .data-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      padding: 16px;
+    }
+
+    .data-tile {
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .data-tile h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .data-tile p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      flex: 1;
+    }
+
+    .privacy-note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 12px;
+      text-align: center;
+    }
+
+    .empty {
+      padding: 36px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    /* === CONFIRM MODAL & TOAST === */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 360px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .modal h3 { margin: 0 0 8px; font-size: 17px; }
+    .modal p { margin: 0 0 18px; font-size: 14px; color: var(--muted); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 90;
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      box-shadow: var(--shadow-lg);
+      max-width: calc(100vw - 32px);
+    }
+  </style>
+</head>
+<body>
+  <!-- ВХОД АДМИНИСТРАТОРА -->
+  <section id="loginScreen" class="login-screen" aria-label="Вход в админ-панель">
+    <div class="login-card">
+      <h1 class="login-title">Админ-панель</h1>
+      <p class="login-sub">Управление семейным чатом · личные диалоги скрыты</p>
+
+      <form id="adminLoginForm">
+        <div class="field">
+          <label for="serverUrlInput">URL сервера Render</label>
+          <input id="serverUrlInput" class="input" type="url" placeholder="https://your-server.onrender.com" required />
+        </div>
+
+        <div class="field">
+          <label for="adminPinInput">Пароль администратора</label>
+          <input id="adminPinInput" class="input" type="password" autocomplete="off" placeholder="Введите ADMIN_PIN" required />
+        </div>
+
+        <button id="loginBtn" type="submit" class="btn-primary">Войти</button>
+        <div id="loginError" class="error-box hidden" role="alert"></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ПАНЕЛЬ УПРАВЛЕНИЯ -->
+  <div id="panelShell" class="panel-shell hidden">
+    <header class="topbar">
+      <div class="topbar-title">Админ-панель</div>
+      <div class="topbar-actions">
+        <button id="themeBtn" class="icon-btn" type="button" aria-label="Переключить тему" title="Тема">🌓</button>
+        <button id="logoutBtn" class="btn-secondary" type="button">Выйти</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <div id="statsRow" class="stats-row"></div>
+
+      <div class="tabs" role="tablist" aria-label="Разделы панели">
+        <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="members">Участники</button>
+        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="family">Общий чат</button>
+        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="data">Данные</button>
+      </div>
+
+      <!-- УЧАСТНИКИ -->
+      <section id="secMembers" class="card" role="tabpanel" aria-label="Участники">
+        <div class="card-header">
+          <h2 class="card-title">Участники семьи</h2>
+        </div>
+        <div id="membersList"></div>
+      </section>
+
+      <!-- ОБЩИЙ ЧАТ -->
+      <section id="secFamily" class="card hidden" role="tabpanel" aria-label="Общий чат">
+        <div class="card-header">
+          <h2 class="card-title">Сообщения комнаты «Общий чат»</h2>
+          <button id="clearRoomBtn" type="button" class="btn-danger">Очистить весь чат</button>
+        </div>
+        <div id="familyList"></div>
+      </section>
+
+      <!-- ДАННЫЕ -->
+      <section id="secData" class="card hidden" role="tabpanel" aria-label="Данные">
+        <div class="card-header">
+          <h2 class="card-title">Данные и резервные копии</h2>
+        </div>
+        <div class="data-grid">
+          <div class="data-tile">
+            <h3>История ИИ</h3>
+            <p id="aiCountText" class="tabular">Сообщений: 0</p>
+            <button id="clearAiBtn" type="button" class="btn-danger">Очистить историю ИИ</button>
+          </div>
+          <div class="data-tile">
+            <h3>Купленные покупки</h3>
+            <p id="shopCountText" class="tabular">Отмечено купленными: 0</p>
+            <button id="clearShopDoneBtn" type="button" class="btn-danger">Удалить купленные</button>
+          </div>
+          <div class="data-tile">
+            <h3>Выполненные дела</h3>
+            <p id="tasksCountText" class="tabular">Выполнено: 0</p>
+            <button id="clearTasksDoneBtn" type="button" class="btn-danger">Удалить выполненные</button>
+          </div>
+          <div class="data-tile">
+            <h3>Экспорт JSON</h3>
+            <p>Скачать участников, общий чат, историю ИИ, покупки и дела.</p>
+            <button id="exportBtn" type="button" class="btn-secondary">Скачать резервную копию</button>
+          </div>
+          <div class="data-tile">
+            <h3>Импорт JSON</h3>
+            <p>Восстановить данные из ранее сохранённого файла.</p>
+            <input id="importInput" type="file" accept="application/json,.json" class="hidden" />
+            <button id="importBtn" type="button" class="btn-secondary">Загрузить резервную копию</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="privacy-note">Личные диалоги между участниками приватны и в админ-панель не передаются.</div>
+    </main>
+  </div>
+
+  <!-- МОДАЛКА ПОДТВЕРЖДЕНИЯ -->
+  <div id="confirmOverlay" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal">
+      <h3 id="confirmTitle">Подтвердите действие</h3>
+      <p id="confirmText"></p>
+      <div class="modal-actions">
+        <button id="confirmCancel" type="button" class="btn-secondary">Отмена</button>
+        <button id="confirmOk" type="button" class="btn-danger">Подтвердить</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_ADMIN = 'familyChat.adminAuth';
+      const STORAGE_THEME = 'familyChat.theme';
+
+      const $ = (id) => document.getElementById(id);
+
+      let socket = null;
+      let currentTab = 'members';
+      let confirmHandler = null;
+      let toastTimer = null;
+      let adminData = {
+        members: [],
+        onlineUsers: [],
+        pushCounts: {},
+        familyRoom: { messages: [], pinnedId: null },
+        aiMessages: [],
+        shopping: [],
+        tasks: [],
+        pushEnabled: false
+      };
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function normalizeName(name) {
+        return String(name || '').trim().toLowerCase();
+      }
+
+      function normalizeServerUrl(url) {
+        const raw = String(url || '').trim().replace(/\/+$/, '');
+        if (!raw) return '';
+        try {
+          const parsed = new URL(raw);
+          if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+          return parsed.origin + parsed.pathname.replace(/\/+$/, '');
+        } catch {
+          return '';
+        }
+      }
+
+      function isSafeImageDataUrl(val) {
+        return typeof val === 'string' && /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(val);
+      }
+
+      function formatDateTime(ts) {
+        return new Date(ts || Date.now()).toLocaleString('ru-RU', {
+          day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+        });
+      }
+
+      function applyTheme(t) {
+        const theme = t === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+        try { localStorage.setItem(STORAGE_THEME, theme); } catch {}
+      }
+
+      function showToast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+      }
+
+      function askConfirm(title, text, onOk) {
+        $('confirmTitle').textContent = title;
+        $('confirmText').textContent = text;
+        confirmHandler = onOk;
+        $('confirmOverlay').classList.remove('hidden');
+      }
+
+      function closeConfirm() {
+        $('confirmOverlay').classList.add('hidden');
+        confirmHandler = null;
+      }
+
+      function loadScript(src) {
+        return new Promise((resolve, reject) => {
+          if (window.io && document.querySelector(`script[data-src="${src}"]`)) return resolve();
+          const s = document.createElement('script');
+          s.src = src;
+          s.async = true;
+          s.setAttribute('data-src', src);
+          s.onload = () => resolve();
+          s.onerror = () => reject(new Error('Не удалось загрузить Socket.IO с сервера.'));
+          document.head.appendChild(s);
+        });
+      }
+
+      function renderAll() {
+        const onlineSet = new Set(adminData.onlineUsers.map(normalizeName));
+        const totalPush = Object.values(adminData.pushCounts || {}).reduce((acc, n) => acc + (Number(n) || 0), 0);
+        const famMsgs = adminData.familyRoom?.messages || [];
+        const shopDone = adminData.shopping.filter((s) => s.done).length;
+        const tasksDone = adminData.tasks.filter((t) => t.done).length;
+
+        $('statsRow').innerHTML = `
+          <div class="stat-card">
+            <div class="stat-value tabular">${adminData.members.length}</div>
+            <div class="stat-label">Участников</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value tabular">${adminData.onlineUsers.length}</div>
+            <div class="stat-label">Онлайн</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value tabular">${totalPush}</div>
+            <div class="stat-label">Web Push подписок</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value tabular">${famMsgs.length}</div>
+            <div class="stat-label">Сообщений в общем</div>
+          </div>
+        `;
+
+        // Участники
+        if (!adminData.members.length) {
+          $('membersList').innerHTML = '<div class="empty">Участников пока нет.</div>';
+        } else {
+          $('membersList').innerHTML = adminData.members.map((m) => {
+            const online = onlineSet.has(normalizeName(m.name));
+            const pushes = Number(adminData.pushCounts?.[m.name]) || 0;
+            return `
+              <div class="list-row">
+                <div class="member-left">
+                  <div class="avatar" style="background:${escapeHtml(m.avatar?.color || '#2481cc')};">
+                    ${escapeHtml(m.avatar?.emoji || '😊')}
+                    ${online ? '<span class="online-dot"></span>' : ''}
+                  </div>
+                  <div>
+                    <div class="row-title">${escapeHtml(m.name)}</div>
+                    <div class="row-meta">${online ? 'онлайн' : 'не в сети'} · Push подписок: <span class="tabular">${pushes}</span></div>
+                  </div>
+                </div>
+                <div class="row-actions">
+                  <button type="button" class="btn-secondary" data-push-clear="${escapeHtml(m.name)}">Сбросить подписки</button>
+                  <button type="button" class="btn-danger" data-member-del="${escapeHtml(m.name)}">Удалить</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Общий чат (family)
+        if (!famMsgs.length) {
+          $('familyList').innerHTML = '<div class="empty">Общий чат пуст.</div>';
+        } else {
+          const reversed = [...famMsgs].reverse();
+          $('familyList').innerHTML = reversed.map((msg) => {
+            let body = '';
+            if (msg.type === 'image' && isSafeImageDataUrl(msg.mediaData)) {
+              body += `<img class="msg-thumb" src="${msg.mediaData}" alt="Фото" />`;
+            } else if (msg.type === 'voice') {
+              body += '<div class="msg-text">Голосовое сообщение</div>';
+            }
+            if (msg.text) {
+              body += `<div class="msg-text">${escapeHtml(msg.text)}</div>`;
+            }
+            return `
+              <div class="msg-item">
+                <div class="msg-body">
+                  <div class="msg-meta">${escapeHtml(msg.author)} · <span class="tabular">${escapeHtml(formatDateTime(msg.createdAt))}</span>${msg.edited ? ' · изм.' : ''}</div>
+                  ${body}
+                </div>
+                <button type="button" class="btn-danger" data-msg-del="${escapeHtml(msg.id)}">Удалить</button>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Данные
+        $('aiCountText').textContent = `Сообщений: ${adminData.aiMessages.length}`;
+        $('shopCountText').textContent = `Отмечено купленными: ${shopDone} из ${adminData.shopping.length}`;
+        $('tasksCountText').textContent = `Выполнено: ${tasksDone} из ${adminData.tasks.length}`;
+      }
+
+      function switchTab(tab) {
+        currentTab = tab;
+        $('secMembers').classList.toggle('hidden', tab !== 'members');
+        $('secFamily').classList.toggle('hidden', tab !== 'family');
+        $('secData').classList.toggle('hidden', tab !== 'data');
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          const active = b.dataset.tab === tab;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+      }
+
+      async function connectAdmin(rawUrl, adminPin) {
+        const serverUrl = normalizeServerUrl(rawUrl);
+        if (!serverUrl) throw new Error('Укажите корректный URL сервера (http/https).');
+
+        if (socket) {
+          socket.disconnect();
+          socket = null;
+        }
+
+        await loadScript(`${serverUrl}/socket.io/socket.io.js`);
+        if (typeof window.io !== 'function') throw new Error('Socket.IO клиент недоступен.');
+
+        return new Promise((resolve, reject) => {
+          socket = window.io(serverUrl, {
+            transports: ['websocket', 'polling'],
+            reconnection: true
+          });
+
+          let settled = false;
+          socket.once('admin:state', (payload) => {
+            if (!settled) { settled = true; resolve(); }
+            adminData = payload;
+            $('loginScreen').classList.add('hidden');
+            $('panelShell').classList.remove('hidden');
+            renderAll();
+          });
+
+          socket.once('error:auth', (err) => {
+            if (!settled) { settled = true; reject(new Error(err?.message || 'Ошибка входа.')); }
+          });
+
+          socket.on('admin:state', (payload) => {
+            adminData = payload;
+            renderAll();
+          });
+
+          socket.on('admin:toast', (payload) => {
+            showToast(payload?.message || 'Готово');
+          });
+
+          socket.on('admin:backup:data', ({ data, exportedAt }) => {
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const stamp = (exportedAt || new Date().toISOString()).slice(0, 19).replace(/[:T]/g, '-');
+            a.href = url;
+            a.download = `family-chat-backup-${stamp}.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast('Резервная копия скачана.');
+          });
+
+          socket.on('error:auth', (err) => {
+            showToast(err?.message || 'Ошибка доступа.');
+          });
+
+          socket.on('connect', () => {
+            socket.emit('admin:join', { adminPin });
+          });
+
+          socket.on('connect_error', () => {
+            if (!settled) {
+              settled = true;
+              socket.disconnect();
+              reject(new Error('Не удалось подключиться к серверу.'));
+            }
+          });
+        });
+      }
+
+      function bindEvents() {
+        $('adminLoginForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const serverUrl = $('serverUrlInput').value.trim();
+          const adminPin = $('adminPinInput').value.trim();
+          $('loginError').classList.add('hidden');
+          $('loginBtn').disabled = true;
+          $('loginBtn').textContent = 'Подключение...';
+          try {
+            await connectAdmin(serverUrl, adminPin);
+            try { localStorage.setItem(STORAGE_ADMIN, JSON.stringify({ serverUrl, adminPin })); } catch {}
+          } catch (err) {
+            $('loginError').textContent = err?.message || 'Не удалось войти.';
+            $('loginError').classList.remove('hidden');
+          } finally {
+            $('loginBtn').disabled = false;
+            $('loginBtn').textContent = 'Войти';
+          }
+        });
+
+        $('themeBtn').addEventListener('click', () => {
+          const cur = document.documentElement.getAttribute('data-theme');
+          applyTheme(cur === 'dark' ? 'light' : 'dark');
+        });
+
+        $('logoutBtn').addEventListener('click', () => {
+          if (socket) { socket.disconnect(); socket = null; }
+          $('panelShell').classList.add('hidden');
+          $('loginScreen').classList.remove('hidden');
+        });
+
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        $('membersList').addEventListener('click', (e) => {
+          const pushBtn = e.target.closest('[data-push-clear]');
+          if (pushBtn) {
+            const name = pushBtn.dataset.pushClear;
+            askConfirm('Сбросить подписки', `Удалить все Web Push подписки для «${name}»?`, () => {
+              socket?.emit('admin:push:clear', { name });
+            });
+            return;
+          }
+          const delBtn = e.target.closest('[data-member-del]');
+          if (delBtn) {
+            const name = delBtn.dataset.memberDel;
+            askConfirm('Удалить участника', `Удалить участника «${name}» и его подписки?`, () => {
+              socket?.emit('admin:member:delete', { name });
+            });
+          }
+        });
+
+        $('familyList').addEventListener('click', (e) => {
+          const delBtn = e.target.closest('[data-msg-del]');
+          if (!delBtn) return;
+          const id = delBtn.dataset.msgDel;
+          askConfirm('Удалить сообщение', 'Удалить это сообщение из общего чата?', () => {
+            socket?.emit('admin:message:delete', { roomId: 'family', id });
+          });
+        });
+
+        $('clearRoomBtn').addEventListener('click', () => {
+          askConfirm('Очистить общий чат', 'Удалить ВСЕ сообщения из комнаты «Общий чат»?', () => {
+            socket?.emit('admin:room:clear', { roomId: 'family' });
+          });
+        });
+
+        $('clearAiBtn').addEventListener('click', () => {
+          askConfirm('Очистить историю ИИ', 'Удалить все сообщения в разделе ИИ-ассистента?', () => {
+            socket?.emit('admin:data:clear', { target: 'ai' });
+          });
+        });
+
+        $('clearShopDoneBtn').addEventListener('click', () => {
+          askConfirm('Очистить покупки', 'Удалить все товары с отметкой «куплено»?', () => {
+            socket?.emit('admin:data:clear', { target: 'shoppingDone' });
+          });
+        });
+
+        $('clearTasksDoneBtn').addEventListener('click', () => {
+          askConfirm('Очистить дела', 'Удалить все выполненные задачи?', () => {
+            socket?.emit('admin:data:clear', { target: 'tasksDone' });
+          });
+        });
+
+        $('exportBtn').addEventListener('click', () => {
+          socket?.emit('admin:backup:export');
+        });
+
+        $('importBtn').addEventListener('click', () => $('importInput').click());
+        $('importInput').addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(String(reader.result || ''));
+              askConfirm('Восстановить данные', 'Заменить участников, общий чат, историю ИИ, покупки и дела данными из файла?', () => {
+                socket?.emit('admin:backup:import', { data: parsed });
+              });
+            } catch {
+              showToast('Ошибка чтения JSON файла.');
+            }
+          };
+          reader.readAsText(file);
+        });
+
+        $('confirmCancel').addEventListener('click', closeConfirm);
+        $('confirmOk').addEventListener('click', () => {
+          const fn = confirmHandler;
+          closeConfirm();
+          if (fn) fn();
+        });
+        $('confirmOverlay').addEventListener('click', (e) => {
+          if (e.target === $('confirmOverlay')) closeConfirm();
+        });
+      }
+
+      function init() {
+        const savedTheme = (() => { try { return localStorage.getItem(STORAGE_THEME); } catch { return null; } })();
+        applyTheme(savedTheme || (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+        bindEvents();
+
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_ADMIN) || 'null');
+          if (saved?.serverUrl) $('serverUrlInput').value = saved.serverUrl;
+          if (saved?.adminPin) $('adminPinInput').value = saved.adminPin;
+        } catch {}
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
